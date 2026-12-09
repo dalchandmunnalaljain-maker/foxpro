@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Doctor Inquiry">
+  <title>Patient Doctor Inquiry - WhatsApp</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #f4f6f9; color: #1f2937; margin: 0; padding: 14px; }
+    .container { max-width: 900px; margin: 0 auto; background: #fff; padding: 18px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+    h1 { margin-top: 0; font-size: 20px; color: #111827; margin-bottom: 4px; }
+    p.sub { color: #6b7280; font-size: 13px; margin-top: 0; margin-bottom: 14px; }
+
+    .template-box { background: #eff6ff; border: 1px solid #bfdbfe; padding: 12px; border-radius: 8px; margin-bottom: 14px; }
+    .template-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .template-header label { font-size: 12px; font-weight: 700; color: #1e40af; }
+    .reset-link { font-size: 11px; color: #2563eb; text-decoration: underline; cursor: pointer; background: none; border: none; padding: 0; font-weight: 600; }
+    .template-box textarea { width: 100%; height: 76px; padding: 8px 10px; border: 1px solid #93c5fd; border-radius: 6px; font-size: 13px; line-height: 1.4; resize: vertical; }
+    .hint { font-size: 11px; color: #4b5563; margin-top: 4px; }
+
+    .upload-box {
+      border: 2px dashed #16a34a;
+      background: #f0fdf4;
+      padding: 18px 14px;
+      text-align: center;
+      border-radius: 8px;
+      cursor: pointer;
+      display: block;
+      margin-bottom: 14px;
+      color: #166534;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .upload-box:active, .upload-box:hover { background: #dcfce7; }
+    input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+
+    .bar-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .stats { font-size: 13px; font-weight: 600; color: #374151; }
+    .status-msg { font-size: 13px; font-weight: 600; color: #dc2626; margin-bottom: 10px; }
+
+    .records-wrapper {
+      width: 100%;
+      min-height: 220px;
+      max-height: 62vh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 10px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      background: #f9fafb;
+    }
+    .placeholder-text { color: #6b7280; font-family: "Courier New", Courier, monospace; font-size: 13px; }
+
+    .record-card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .record-card:last-child { margin-bottom: 0; }
+    .record-card.sent { background: #f0fdf4; border-color: #86efac; }
+
+    .card-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #f3f4f6;
+    }
+    .record-badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: #374151;
+      font-family: "Courier New", Courier, monospace;
+    }
+    .single-wa-btn {
+      background: #16a34a;
+      color: #fff;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .single-wa-btn:hover { background: #15803d; }
+    .single-wa-btn.sent-btn { background: #15803d; }
+    .single-wa-btn:disabled { background: #9ca3af; cursor: not-allowed; }
+
+    .patient-meta {
+      margin: 0 0 8px 0;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #111827;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .msg-preview {
+      background: #f8fafc;
+      border-left: 3px solid #16a34a;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #334155;
+      border-radius: 4px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Patient Doctor Inquiry</h1>
+  <p class="sub">Upload your CSV file to message each patient on WhatsApp asking for their prescribing doctor's name.</p>
+
+  <div class="template-box">
+    <div class="template-header">
+      <label for="msgTemplate">WhatsApp Message Template</label>
+      <button type="button" class="reset-link" onclick="resetTemplate()">Reset Default</button>
+    </div>
+    <textarea id="msgTemplate" oninput="onTemplateChange()"></textarea>
+    <div class="hint">Placeholders: <strong>{name}</strong> = Patient Name, <strong>{product}</strong> = Medicine Name</div>
+  </div>
+
+  <label class="upload-box" for="csvFile">
+    <strong>Tap here to choose CSV file</strong>
+    <div style="font-size: 12px; margin-top: 4px;">Select CSV from iPhone Files, Android Downloads, or PC</div>
+    <input type="file" id="csvFile" accept=".csv,text/csv,text/plain,application/csv,application/vnd.ms-excel,*/*">
+  </label>
+
+  <div id="statusMsg" class="status-msg"></div>
+
+  <div class="bar-row">
+    <span class="stats" id="recordCount">0 patient records loaded</span>
+  </div>
+
+  <div id="recordsList" class="records-wrapper">
+    <span class="placeholder-text">Patient records will appear here after uploading a CSV file...</span>
+  </div>
+</div>
+
+<script>
+  const DEFAULT_TEMPLATE = "Hello {name}, thank you for ordering {product}. For our pharmacy prescription records, could you please share the name of the doctor who prescribed this medicine?";
+
+  const fileInput = document.getElementById('csvFile');
+  const recordsList = document.getElementById('recordsList');
+  const recordCount = document.getElementById('recordCount');
+  const statusMsg = document.getElementById('statusMsg');
+  const msgTemplateInput = document.getElementById('msgTemplate');
+
+  let parsedPatients = [];
+  let waWindowRef = null;
+
+  msgTemplateInput.value = localStorage.getItem('patient_doctor_template') || DEFAULT_TEMPLATE;
+
+  function onTemplateChange() {
+    localStorage.setItem('patient_doctor_template', msgTemplateInput.value);
+    if (parsedPatients.length > 0) renderRecords();
+  }
+
+  function resetTemplate() {
+    msgTemplateInput.value = DEFAULT_TEMPLATE;
+    localStorage.setItem('patient_doctor_template', DEFAULT_TEMPLATE);
+    if (parsedPatients.length > 0) renderRecords();
+  }
+
+  function cleanPhoneNumber(rawPhone) {
+    let digits = (rawPhone || '').replace(/\D/g, '');
+    if (digits.length === 11 && digits.startsWith('0')) {
+      digits = digits.substring(1);
+    }
+    if (digits.length === 10) {
+      digits = '91' + digits;
+    }
+    return digits;
+  }
+
+  function buildMessage(patient) {
+    const tpl = msgTemplateInput.value || DEFAULT_TEMPLATE;
+    return tpl
+      .replace(/\{name\}/gi, patient.name || 'Customer')
+      .replace(/\{product\}/gi, patient.product || 'your medicine');
+  }
+
+  function isMobileDevice() {
+    return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+  }
+
+  function openPatientWhatsApp(cleanPhone, messageText, card, btn) {
+    if (!cleanPhone) {
+      alert('No valid phone number found for this patient.');
+      return;
+    }
+
+    if (card) card.classList.add('sent');
+    if (btn) {
+      btn.textContent = 'Sent ✓';
+      btn.classList.add('sent-btn');
+    }
+
+    const encoded = encodeURIComponent(messageText);
+
+    if (isMobileDevice()) {
+      window.location.href = 'whatsapp://send?phone=' + cleanPhone + '&text=' + encoded;
+    } else {
+      const webUrl = 'https://web.whatsapp.com/send?phone=' + cleanPhone + '&text=' + encoded;
+      if (waWindowRef && !waWindowRef.closed) {
+        try { waWindowRef.close(); } catch (e) {}
+      }
+      waWindowRef = window.open(webUrl, 'patient_whatsapp_tab');
+    }
+  }
+
+  fileInput.addEventListener('change', function(e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) { processCSVText(ev.target.result); };
+    reader.onerror = function() { statusMsg.textContent = 'Unable to read file. Make sure it is downloaded locally.'; };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  function parseCSV(raw) {
+    const text = raw.replace(/^\uFEFF/, '');
+    const rows = [];
+    let row = [];
+    let current = '';
+    let inQuotes = false;
+
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      const next = text[i + 1];
+      if (inQuotes) {
+        if (c === '"' && next === '"') { current += '"'; i++; }
+        else if (c === '"') { inQuotes = false; }
+        else { current += c; }
+      } else {
+        if (c === '"') { inQuotes = true; }
+        else if (c === ',') { row.push(current.trim()); current = ''; }
+        else if (c === '\n' || (c === '\r' && next === '\n')) {
+          row.push(current.trim());
+          rows.push(row);
+          row = [];
+          current = '';
+          if (c === '\r') i++;
+        } else { current += c; }
+      }
+    }
+    if (current || row.length > 0) {
+      row.push(current.trim());
+      rows.push(row);
+    }
+    return rows.filter(function(r) { return r.some(function(cell) { return cell !== ''; }); });
+  }
+
+  function processCSVText(csvText) {
+    statusMsg.textContent = '';
+    const rows = parseCSV(csvText);
+    if (rows.length < 2) {
+      statusMsg.textContent = 'CSV file appears to be empty.';
+      return;
+    }
+
+    const headers = rows[0].map(function(h) { return h.toUpperCase().trim(); });
+    const nameIdx = headers.findIndex(function(h) { return h.includes('CUSTOMER NAME') || h.includes('PATIENT NAME'); });
+    const phoneIdx = headers.findIndex(function(h) { return h.includes('CONTACT') || h.includes('PHONE') || h.includes('MOBILE'); });
+    const itemIdx = headers.findIndex(function(h) { return h.includes('ITEM NAME') || h.includes('PRODUCT NAME') || h.includes('MEDICINE'); });
+
+    if (nameIdx === -1 || phoneIdx === -1 || itemIdx === -1) {
+      statusMsg.textContent = 'Missing required columns (CUSTOMER NAME, Contact Number, ITEM NAME).';
+      return;
+    }
+
+    parsedPatients = [];
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i];
+      parsedPatients.push({
+        number: i,
+        name: r[nameIdx] || '',
+        rawPhone: r[phoneIdx] || '',
+        cleanPhone: cleanPhoneNumber(r[phoneIdx] || ''),
+        product: r[itemIdx] || ''
+      });
+    }
+
+    renderRecords();
+  }
+
+  function renderRecords() {
+    recordsList.innerHTML = '';
+    parsedPatients.forEach(function(p) {
+      const msgText = buildMessage(p);
+
+      const card = document.createElement('div');
+      card.className = 'record-card';
+
+      const topBar = document.createElement('div');
+      topBar.className = 'card-top-bar';
+
+      const badge = document.createElement('span');
+      badge.className = 'record-badge';
+      badge.textContent = 'Record #' + p.number;
+
+      const waBtn = document.createElement('button');
+      waBtn.type = 'button';
+      waBtn.className = 'single-wa-btn';
+      waBtn.textContent = p.cleanPhone ? 'WhatsApp' : 'No Phone';
+      waBtn.disabled = !p.cleanPhone;
+      waBtn.onclick = function() {
+        openPatientWhatsApp(p.cleanPhone, msgText, card, waBtn);
+      };
+
+      topBar.appendChild(badge);
+      topBar.appendChild(waBtn);
+
+      const meta = document.createElement('pre');
+      meta.className = 'patient-meta';
+      meta.textContent =
+        'Patient  : ' + p.name + '\n' +
+        'Phone No : ' + p.rawPhone + '\n' +
+        'Medicine : ' + p.product;
+
+      const preview = document.createElement('div');
+      preview.className = 'msg-preview';
+      preview.textContent = msgText;
+
+      card.appendChild(topBar);
+      card.appendChild(meta);
+      card.appendChild(preview);
+      recordsList.appendChild(card);
+    });
+
+    recordCount.textContent = parsedPatients.length + ' patient record' + (parsedPatients.length === 1 ? '' : 's') + ' loaded';
+  }
+</script>
+</body>
+</html>
